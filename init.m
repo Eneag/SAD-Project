@@ -14,7 +14,7 @@ n = sqrt(mu_earth/R^3);
 
 
 RAAN = 0; % [rad]
-w = 0; % [rad]
+arg_pericentre = 0; % [rad]
 i_inc = deg2rad(97.7); % [rad]
 e = 0.001; % e.g.
 
@@ -23,8 +23,8 @@ true_anomaly_0 = 0; %starting true anomaly at 0
 % Rotation Matrix from perifocal to inertial
 R3_W = [cos(RAAN) -sin(RAAN) 0; sin(RAAN) cos(RAAN) 0; 0 0 1];
 R1_i = [1 0 0; 0 cos(i_inc) -sin(i_inc); 0 sin(i_inc) cos(i_inc)];
-R3_w = [cos(w) -sin(w) 0; sin(w) cos(w) 0; 0 0 1];
-R_PQW_to_N = R3_W * R1_i * R3_w;
+R3_arg_pericentre = [cos(arg_pericentre) -sin(arg_pericentre) 0; sin(arg_pericentre) cos(arg_pericentre) 0; 0 0 1];
+R_PQW_to_N = R3_W * R1_i * R3_arg_pericentre;
 
 
 %% SATELLITE PARAMETERS FOR DRAG CALCULATIONS
