@@ -13,8 +13,8 @@ a = R;
 n = sqrt(mu_earth/R^3);
 
 
-RAAN = 0; % [rad]
-arg_pericentre = 0; % [rad]
+RAAN = 0; % CHANGES OVER TIME WITH J2 [rad]
+arg_pericentre = 0; %CHANGES OVER TIME WITH J2 [rad] 
 i_inc = deg2rad(97.7); % [rad]
 e = 0.001; % e.g.
 
