@@ -3,7 +3,7 @@ clear; clc; close all
 %% Orbit and geometry
 mu_earth = 398600.435507;
 R_earth = 6371.2;
-Altitude = 575;
+Altitude = 500;
 R = R_earth + Altitude;          % semi-major axis [km]
 n = sqrt(mu_earth/R^3);
 e = 0.001;
@@ -18,12 +18,7 @@ R3_w = [cos(w) -sin(w) 0; sin(w) cos(w) 0; 0 0 1];
 R_PQW_to_N = R3_W*R1_i*R3_w;
 
 Lx = 0.10; Ly = 0.10; Lz = 0.30;
-configPanels = 'parallel';
-if strcmp(configPanels,'parallel')
-    py = 0.10; pz = 0.30;
-else
-    py = 0.30; pz = 0.10;
-end
+py = 0.10; pz = 0.30;
 d_panel = Ly/2 + py/2;
 A_panel = py*pz;
 N_surf = [1 0 0; 0 1 0; 0 0 1; -1 0 0; 0 -1 0; 0 0 -1; ...
@@ -36,7 +31,7 @@ R_CP_geom = [Lx/2 0 0; 0 Ly/2 0; 0 0 Lz/2; ...
 
 rho = 1.315e-13; % kg/m^3
 CD = 2.2;
-r_CM = [0.002;0;0.001]; % m
+r_CM = [0.015;0;0.001]; % m
 
 model = 'AirDragValidation';
 load_system(model)

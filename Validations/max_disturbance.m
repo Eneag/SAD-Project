@@ -22,11 +22,11 @@ As          = 0.03;                 % Max cross-sectional area [m^2]
 offset      = 0.015;                % CoP - CoM offset for drag & SRP [m]
 
 %% 3. Environmental Parameters
-rho   = 1.315e-11;          % Atmospheric density [kg/m^3] (575 km specific)
+rho   = 1.315e-13;          % Atmospheric density [kg/m^3] (575 km specific)
 CD    = 2.2;                % Drag coefficient
 Ds    = 0.01;               % Residual magnetic dipole [A*m^2]
 B_max = 4e-5;               % Max geomagnetic field [T]
-Ps    = 9.12e-6;            % Solar radiation pressure [N/m^2]
+Ps    = 4.56e-6;            % Solar radiation pressure [N/m^2]
 q     = 0.6;                % Reflectivity factor
 
 %% 4. Maximum Disturbance Torques [N*m]
