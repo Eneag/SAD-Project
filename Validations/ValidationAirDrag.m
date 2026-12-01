@@ -7,15 +7,10 @@ Altitude = 500;
 R = R_earth + Altitude;          % semi-major axis [km]
 n = sqrt(mu_earth/R^3);
 e = 0.001;
-RAAN = 0;
-w = 0;
+RAAN_in = 0;
+arg_pericentre_in = 0;
 i_inc = deg2rad(97.7);
 n_earth = 7.292115e-5;
-
-R3_W = [cos(RAAN) -sin(RAAN) 0; sin(RAAN) cos(RAAN) 0; 0 0 1];
-R1_i = [1 0 0; 0 cos(i_inc) -sin(i_inc); 0 sin(i_inc) cos(i_inc)];
-R3_w = [cos(w) -sin(w) 0; sin(w) cos(w) 0; 0 0 1];
-R_PQW_to_N = R3_W*R1_i*R3_w;
 
 Lx = 0.10; Ly = 0.10; Lz = 0.30;
 py = 0.10; pz = 0.30;
@@ -36,14 +31,18 @@ r_CM = [0.015;0;0.001]; % m
 model = 'AirDragValidation';
 load_system(model)
 
-rho0 = rho; CD0 = CD; e0 = e;
-n_earth0 = n_earth; Q0 = R_PQW_to_N; r_CM0 = r_CM;
+% Backup nominal parameters
+rho0 = rho; CD0 = CD; e0 = e; i0 = i_inc;
+n_earth0 = n_earth; r_CM0 = r_CM;
+RAAN0 = RAAN_in; w0 = arg_pericentre_in;
 atol = 1e-15; rtol = 1e-4;
 
 %% Analytical tests: circular equatorial orbit, no Earth rotation
 e = 0;
 n_earth = 0;
-R_PQW_to_N = eye(3);
+i_inc = 0;               % Required so R_PQW_to_N = eye(3) in Simulink
+RAAN_in = 0;
+arg_pericentre_in = 0;
 theta_in = 0;
 r_N_in = [R;0;0];
 A_BN_in = eye(3);
@@ -102,11 +101,15 @@ ylabel('Torque magnitude [Nm]')
 legend('Analytical','Simulink','Location','best')
 grid on
 
-%% Nominal orbit: ideal dawn-dusk sun pointing
-rho = rho0; CD = CD0; e = e0;
-n_earth = n_earth0; R_PQW_to_N = Q0;
+%% Nominal orbit: ideal dawn-dusk sun pointing (with non-zero RAAN & arg_pericentre)
+rho = rho0; CD = CD0; e = e0; i_inc = i0;
+n_earth = n_earth0;
+RAAN_in = deg2rad(35);  % Non-zero RAAN to test dynamic R_PQW_to_N
+arg_pericentre_in = deg2rad(50); % Non-zero arg_pericentre to test dynamic R_PQW_to_N
 r_CM = r_CM0;
 r_CM_mat = repmat(r_CM,1,10);
+
+R_PQW_to_N = get_R_PQW_to_N(RAAN_in, i_inc, arg_pericentre_in);
 
 % Body X points along the orbit normal; body Y along PQW X
 xB = R_PQW_to_N(:,3);
@@ -145,7 +148,8 @@ valid = ref_norm > atol;
 rel_err = nan(size(err));
 rel_err(valid) = 100*err(valid)./ref_norm(valid);
 
-fprintf('\nFull orbit verification\n')
+fprintf('\nFull orbit verification (RAAN = %.1f deg, w = %.1f deg)\n', ...
+    rad2deg(RAAN_in), rad2deg(arg_pericentre_in))
 fprintf('Max absolute error: %.3e Nm\n',max(err))
 if any(valid)
     fprintf('Max relative error: %.3e %%\n',max(rel_err(valid)))
@@ -173,50 +177,39 @@ ylabel('Absolute error [Nm]')
 legend('Error','Tolerance','Location','best')
 xlim([0 360]); grid on
 
-%% Air drag torque validation
-
-rho = rho0;
-CD = CD0;
-e = e0;
-n_earth = n_earth0;
-R_PQW_to_N = Q0;
-r_CM = r_CM0;
-r_CM_mat = repmat(r_CM,1,10);
-
+%% Single-point verification at theta = 45 deg
 theta_in = deg2rad(45);
 
-% Orbital position and velocity
 p = R*(1-e^2);
 r = p/(1+e*cos(theta_in));
-
 r_N_in = R_PQW_to_N*[r*cos(theta_in); r*sin(theta_in); 0];
+v_N = R_PQW_to_N*sqrt(mu_earth/p)*[-sin(theta_in); e+cos(theta_in); 0];
 
-v_N = R_PQW_to_N*sqrt(mu_earth/p)* ...
-    [-sin(theta_in); e+cos(theta_in); 0];
-
-% Relative velocity in body frame [m/s]
 v_rel = 1e3*A_BN_in*(v_N-cross([0;0;n_earth],r_N_in));
 v = norm(v_rel);
 u = v_rel/v;
 
-% Analytical torque
 tau_analytical = zeros(3,1);
-
 for j = 1:10
     A_eff = A_surf(j)*max(0,N_surf(j,:)*u);
     F = -0.5*rho*CD*v^2*A_eff*u;
     tau_analytical = tau_analytical + cross(R_CP_geom(:,j)-r_CM,F);
 end
 
-% Simulink torque
 tau_simulink = run_drag(model);
 
-% Results
-fprintf('\nAir drag torque [Nm]\n')
+fprintf('\nAir drag torque at theta = 45 deg [Nm]\n')
 fprintf('Analytical: [% .4e  % .4e  % .4e]\n',tau_analytical)
 fprintf('Simulink:   [% .4e  % .4e  % .4e]\n',tau_simulink)
 
-%% Simulink output at the last time sample
+%% Helper Functions
+function R_PQW_to_N = get_R_PQW_to_N(RAAN, i_inc, w)
+    R3_W = [cos(RAAN) -sin(RAAN) 0; sin(RAAN) cos(RAAN) 0; 0 0 1];
+    R1_i = [1 0 0; 0 cos(i_inc) -sin(i_inc); 0 sin(i_inc) cos(i_inc)];
+    R3_w = [cos(w) -sin(w) 0; sin(w) cos(w) 0; 0 0 1];
+    R_PQW_to_N = R3_W * R1_i * R3_w;
+end
+
 function tau = run_drag(model)
     out = sim(model,'StopTime','1','ReturnWorkspaceOutputs','on');
     ts = out.tau_out;
