@@ -61,7 +61,7 @@ rho   = 1.315e-13;          % Atmospheric density [kg/m^3] (575 km specific)
 CD    = 2.2;                % Drag coefficient
 Ds    = 0.01;               % Residual magnetic dipole [A*m^2]
 B_max = 4e-5;               % Max geomagnetic field [T] (value for 575km passing over the poles)
-Ps    = 9.12e-6;            % Solar radiation pressure [N/m^2]
+Ps    = 4.56e-6;            % Solar radiation pressure [N/m^2]
 q     = 0.6;                % Reflectivity factor
 
 % MAGNETIC
@@ -105,6 +105,30 @@ phi0 = deg2rad(10);
 theta0 = deg2rad(0);
 xi0 = deg2rad(0);
 angles0 = [phi0, theta0, xi0];
+
+%% Fine Sun Sensor (FSS) - Solar MEMS nanoSSOC-D60 (6-faces 4*pi coverage)
+Ts_sun = 0.1;  % Sampling time [s] (10 Hz, range 5-50 Hz)
+N_bit_sun = 12;  % Internal ADC resolution [bits]
+FSR_sun = 2;  % Full Scale Range [-1, +1] for unit vector components
+LSB_sun = FSR_sun / (2^N_bit_sun);   % Quantization interval for Quantizer block [-]
+
+% Mounting Misalignment Matrix (+/- 0.15 deg)
+rng(42);
+mis_max = deg2rad(0.15);
+theta_mis = (2*rand(3,1) - 1) * mis_max;
+theta_skew = [  0    -theta_mis(3)  theta_mis(2);
+    theta_mis(3)  0   -theta_mis(1);
+    -theta_mis(2)  theta_mis(1)  0  ];
+A_eps = eye(3) - theta_skew;
+
+% Static Bias (residual calibration + Earth albedo, within Accuracy < 0.5 deg 3-sigma)
+bias_max = deg2rad(0.05);
+b_sun = (2*rand(3,1) - 1) * bias_max;
+
+% White Noise (from datasheet Precision < 0.1 deg)
+sigma_sun = deg2rad(0.05);
+noise_power_sun = (sigma_sun^2) * Ts_sun * [1; 1; 1];
+seed_sun = [101; 202; 303];
 
 
 %A_LN0 = diag([1, 1, 1]);
