@@ -88,9 +88,9 @@ I_inv = inv(I);
 % wy0 = 0.01;
 % wz0 = 0.01;
 %????  SUNPOINTING???
-wx0 = 0;
-wy0 = 0;
-wz0 = 0;
+wx0 = 2;
+wy0 = -3;
+wz0 = 1;
 
 wB0 =[wx0; wy0; wz0];
 
@@ -136,6 +136,72 @@ seed_sun = [101; 202; 303];
 
 %n = sqrt(G*Me/R^3);
 %wL = [0; 0; n];
+
+
+
+
+
+
+%% Magnetometer
+% PEGASUS-1 Magnetometer Stochastic Noise Parameters [nT]
+Ts_mag = 0.05;      % Sampling time (20 Hz)
+D_wn   = 16;        % White noise density from datasheet [nT/sqrt(Hz)]
+D_b    = 1.5;       % Bias instability (Pink / 1/f noise) [nT/sqrt(Hz)]
+ctime  = 60;        % Bias instability correlation time [s]
+D_rw   = 0.5;       % Magnetic random walk (Brown / 1/f^2 noise) [nT/(s*sqrt(Hz))]
+
+% Misalignment Errors (3x3)
+mis_ang   = deg2rad([0.2; -0.2; 0.2]);   % Residual misalignment [rad] (1° for the non-calibrated case)
+skew_mis  = [  0          -mis_ang(3)  mis_ang(2);
+    mis_ang(3)  0          -mis_ang(1);
+    -mis_ang(2)  mis_ang(1)  0         ];
+magM_mis = eye(3) - skew_mis;
+
+% Scale Factor Errors (3x1)
+sf_err    = [0.003; -0.002; 0.003];      % Residual scale error (±0.2% / ±0.3%)
+magS_mat = diag(1 + sf_err);            % 3x3 Diagonal Matrix
+magS_vec = 1 + sf_err;                  % 3x1 Vector
+
+% Bias
+
+biasValue = 100; % not in the datasheet of the sensor, taken as a standard value from other datasheets
+
+%% VACCO NASA C-POD Reaction Control Module & Detumbling Parameters
+fNom    = 0.010;                % Nominal continuous thrust per nozzle [N] (10 mN)
+iSp     = 40;                   % Specific impulse [s] (R236fa cold gas)
+mIb     = 0.50e-3;              % Minimum Impulse Bit [N*s] (0.50 mN-s)
+tsRcs   = mIb / fNom;           % Controller sample time >= MIB/F_nom = 0.05 s (20 Hz)
+g0      = 9.80665;              % Standard gravity [m/s^2]
+
+% Nozzle positions rNozzle [3x8] and thrust unit vectors dHat [3x8] in Body Frame
+% Module mounted at center of 3U CubeSat (10x10x30 cm, Z = longitudinal axis)
+x0 = 0.045;                     % Corner moment arm along X [m]
+y0 = 0.045;                     % Corner moment arm along Y [m]
+
+rNozzle = [ x0, -x0, -x0,  x0,   x0, -x0, -x0,  x0;
+    y0,  y0, -y0, -y0,   y0,  y0, -y0, -y0;
+    0,   0,   0,   0,    0,   0,   0,   0 ];
+
+dHat    = [  0,   0,   0,   0,   -1,   1,   1,  -1;
+    0,   0,   0,   0,    0,   0,   0,   0;
+    1,   1,   1,   1,    0,   0,   0,   0 ];
+
+% Thruster configuration matrix rHat [3x8] (T_tot = rHat * F_vec)
+rHat  = cross(rNozzle, dHat, 1);
+rPinv = pinv(rHat);             % Moore-Penrose pseudoinverse [8x3]
+w     = ones(8, 1);             % Positive null-space vector: rHat * w = 0 [8x1]
+
+% Detumbling derivative gain kD [3x3] tuned for shut-off threshold wOff
+wOff = deg2rad(0.5);            % Residual angular rate at thruster shut-off [rad/s]
+lEff = 2 * x0;                  % Effective torque arm per thruster pair [m] (0.09 m)
+kD   = diag(repmat((0.2 * lEff * fNom) / wOff, 1, 3));
+
+
+
+
+
+
+
 
 
 
