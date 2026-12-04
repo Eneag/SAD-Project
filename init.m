@@ -7,6 +7,10 @@ mu_earth = 398600.435507;   % Km^3/s^2
 R_earth = 6371.2;           % Km
 n_earth = 7.292115e-5;      % rad/s
 w_sun   = 2*pi / (365.25*86400); % rad/s
+eps_ecl     = deg2rad(23.44); % rad
+lambda_sun0 = 0;   % [rad] Initial solar ecliptic longitude at t=0 
+                   % 0 == Vernal Equinox; pi/2 == summer solstice;
+                   % pi == autumn;        3*pi/2 == winter;   
 
 
 Altitude = 575;             % [km]

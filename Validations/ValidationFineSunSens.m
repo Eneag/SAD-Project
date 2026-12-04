@@ -29,6 +29,11 @@ R_earth = 6371.2;
 h_orb   = 575;
 R_orb   = R_earth + h_orb;
 w_sun   = 2*pi / (365.25*86400);
+eps_ecl     = deg2rad(23.44); % rad
+lambda_sun0 = 0;   % [rad] Initial solar ecliptic longitude at t=0 
+                   % 0 == Vernal Equinox; pi/2 == summer solstice;
+                   % pi == autumn;        3*pi/2 == winter;   
+
 
 %% Test 1: Boresight Pointing (0 deg)
 r_N_in  = [R_orb; 0; 0];
