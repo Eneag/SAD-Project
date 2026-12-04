@@ -6,6 +6,8 @@ M_earth = 5.97*10^24;       % Kg
 mu_earth = 398600.435507;   % Km^3/s^2
 R_earth = 6371.2;           % Km
 n_earth = 7.292115e-5;      % rad/s
+w_sun   = 2*pi / (365.25*86400); % rad/s
+
 
 Altitude = 575;             % [km]
 R = R_earth + Altitude;     % [km]  ?semi-major axis or Rp?
@@ -107,28 +109,25 @@ xi0 = deg2rad(0);
 angles0 = [phi0, theta0, xi0];
 
 %% Fine Sun Sensor (FSS) - Solar MEMS nanoSSOC-D60 (6-faces 4*pi coverage)
-Ts_sun = 0.1;  % Sampling time [s] (10 Hz, range 5-50 Hz)
-N_bit_sun = 12;  % Internal ADC resolution [bits]
-FSR_sun = 2;  % Full Scale Range [-1, +1] for unit vector components
-LSB_sun = FSR_sun / (2^N_bit_sun);   % Quantization interval for Quantizer block [-]
+Ts_sun    = 0.1;
+N_bit_sun = 12;
+FSR_sun   = 2;
+LSB_sun   = FSR_sun / (2^N_bit_sun);
+noise_seed = [101; 202; 303];
 
-% Mounting Misalignment Matrix (+/- 0.15 deg)
 rng(42);
-mis_max = deg2rad(0.15);
+
+mis_max   = deg2rad(0.15);
 theta_mis = (2*rand(3,1) - 1) * mis_max;
-theta_skew = [  0    -theta_mis(3)  theta_mis(2);
-    theta_mis(3)  0   -theta_mis(1);
-    -theta_mis(2)  theta_mis(1)  0  ];
+theta_skew = [  0           -theta_mis(3)  theta_mis(2);
+    theta_mis(3)  0            -theta_mis(1);
+    -theta_mis(2)  theta_mis(1)  0          ];
 A_eps = eye(3) - theta_skew;
 
-% Static Bias (residual calibration + Earth albedo, within Accuracy < 0.5 deg 3-sigma)
-bias_max = deg2rad(0.05);
-b_sun = (2*rand(3,1) - 1) * bias_max;
+bias_max = deg2rad(0.18);
+b_sun    = (2*rand(3,1) - 1) * bias_max;
 
-% White Noise (from datasheet Precision < 0.1 deg)
 sigma_sun = deg2rad(0.05);
-noise_power_sun = (sigma_sun^2) * Ts_sun * [1; 1; 1];
-seed_sun = [101; 202; 303];
 
 
 %A_LN0 = diag([1, 1, 1]);
