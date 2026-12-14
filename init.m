@@ -205,6 +205,7 @@ MIB     = 0.50e-3;              % Minimum Impulse Bit [N*s] (0.50 mN*s)
 t_min   = MIB / F_nom;          % Minimum valve ON time [s] (0.05 s)
 alpha   = deg2rad(15);          % Canted nozzle offset angle [rad]
 T_pwm   = 5 * t_min;            % PWM cycle period [s] (0.25 s)
+t_delay    = 0.01;
 
 % Half-distances from module center (at origin) to nozzle corners [m]
 dx = (3.995 * 0.0254) / 4;
@@ -228,6 +229,5 @@ R_pinv      = pinv(R_thruster);
 N           = null(R_thruster);
 w_nullspace = N * (N' * ones(8, 1));      % Project [1;...;1] onto ker(R)
 
-% --- Perturbed Hardware Parameters (Monte Carlo Variables) ---
-t_delay    = 0.01;
-F_real_vec = F_nom; % + 0.002 * (2*rand(8, 1) - 1);   % Actual nozzle thrust [N] (0.008 - 0.012 N)
+% --- Perturbed Hardware Parameters (Monte Carlo Variable) ---
+F_real_vec = F_nom + 0.002 * (2*rand(8, 1) - 1);   % Actual nozzle thrust [N] (0.008 - 0.012 N)
