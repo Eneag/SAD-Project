@@ -77,7 +77,7 @@ J = [0.015 0.008 0.010]; % Am^2
 %% Simulation parameters
 T_orb  = 2 * pi * sqrt(a^3 / mu_earth);     % Orbital period [s]
 t_stop = 1.05 * T_orb;  % 560;               % Simulation time: just above 1 full orbit
-dt_step = 0.1;                              % Simulation step size
+dt_step = 0.01;                              % Simulation step size (small to resolve thruster's PWM
 
 
 %% Dynamics
@@ -169,43 +169,65 @@ magS_vec = 1 + sf_err;                  % 3x1 Vector
 
 biasValue = 100; % not in the datasheet of the sensor, taken as a standard value from other datasheets
 
-%% VACCO NASA C-POD Reaction Control Module & Detumbling Parameters
-fNom    = 0.010;                % Nominal continuous thrust per nozzle [N] (10 mN)
-iSp     = 40;                   % Specific impulse [s] (R236fa cold gas)
-mIb     = 0.50e-3;              % Minimum Impulse Bit [N*s] (0.50 mN-s)
-tsRcs   = mIb / fNom;           % Controller sample time >= MIB/F_nom = 0.05 s (20 Hz)
-g0      = 9.80665;              % Standard gravity [m/s^2]
+% %% VACCO NASA C-POD Reaction Control Module & Detumbling Parameters
+% fNom    = 0.010;                % Nominal continuous thrust per nozzle [N] (10 mN)
+% iSp     = 40;                   % Specific impulse [s] (R236fa cold gas)
+% mIb     = 0.50e-3;              % Minimum Impulse Bit [N*s] (0.50 mN-s)
+% tsRcs   = mIb / fNom;           % Controller sample time >= MIB/F_nom = 0.05 s (20 Hz)
+% g0      = 9.80665;              % Standard gravity [m/s^2]
+% 
+% % Nozzle positions rNozzle [3x8] and thrust unit vectors dHat [3x8] in Body Frame
+% % Module mounted at center of 3U CubeSat (10x10x30 cm, Z = longitudinal axis)
+% x0 = 0.045;                     % Corner moment arm along X [m]
+% y0 = 0.045;                     % Corner moment arm along Y [m]
+% 
+% rNozzle = [ x0, -x0, -x0,  x0,   x0, -x0, -x0,  x0;
+%     y0,  y0, -y0, -y0,   y0,  y0, -y0, -y0;
+%     0,   0,   0,   0,    0,   0,   0,   0 ];
+% 
+% dHat    = [  0,   0,   0,   0,   -1,   1,   1,  -1;
+%     0,   0,   0,   0,    0,   0,   0,   0;
+%     1,   1,   1,   1,    0,   0,   0,   0 ];
+% 
+% % Thruster configuration matrix rHat [3x8] (T_tot = rHat * F_vec)
+% rHat  = cross(rNozzle, dHat, 1);
+% rPinv = pinv(rHat);             % Moore-Penrose pseudoinverse [8x3]
+% w     = ones(8, 1);             % Positive null-space vector: rHat * w = 0 [8x1]
+% 
+% % Detumbling derivative gain kD [3x3] tuned for shut-off threshold wOff
+% wOff = deg2rad(0.5);            % Residual angular rate at thruster shut-off [rad/s]
+% lEff = 2 * x0;                  % Effective torque arm per thruster pair [m] (0.09 m)
+% kD   = diag(repmat((0.2 * lEff * fNom) / wOff, 1, 3));
 
-% Nozzle positions rNozzle [3x8] and thrust unit vectors dHat [3x8] in Body Frame
-% Module mounted at center of 3U CubeSat (10x10x30 cm, Z = longitudinal axis)
-x0 = 0.045;                     % Corner moment arm along X [m]
-y0 = 0.045;                     % Corner moment arm along Y [m]
+%% THRUSTERS
+F_nom   = 0.010;                % Nominal thrust per nozzle [N] (10 mN)
+MIB     = 0.50e-3;              % Minimum Impulse Bit [N*s] (0.50 mN*s)
+t_min   = MIB / F_nom;          % Minimum valve ON time [s] (0.05 s)
+alpha   = deg2rad(15);          % Canted nozzle offset angle [rad]
+T_pwm   = 5 * t_min;            % PWM cycle period [s] (0.25 s)
 
-rNozzle = [ x0, -x0, -x0,  x0,   x0, -x0, -x0,  x0;
-    y0,  y0, -y0, -y0,   y0,  y0, -y0, -y0;
-    0,   0,   0,   0,    0,   0,   0,   0 ];
+% Half-distances from module center (at origin) to nozzle corners [m]
+dx = (3.995 * 0.0254) / 4;
+dy = (3.878 * 0.0254) / 2;
+dz = (3.720 * 0.0254) / 2;
 
-dHat    = [  0,   0,   0,   0,   -1,   1,   1,  -1;
-    0,   0,   0,   0,    0,   0,   0,   0;
-    1,   1,   1,   1,    0,   0,   0,   0 ];
+% Nozzle positions relative to Center of Mass r_CM [m] (3x8, r_mod = 0)
+% Cols 1-4: axial canted nozzles | Cols 5-8: lateral tangential nozzles
+r_thr = [ dx, -dx,  dx, -dx,   0,   0,   0,   0;
+    dy,  dy, -dy, -dy, -dy, -dy,  dy,  dy;
+    dz,  dz, -dz, -dz,  dz,  dz, -dz, -dz ] - r_CM;
 
-% Thruster configuration matrix rHat [3x8] (T_tot = rHat * F_vec)
-rHat  = cross(rNozzle, dHat, 1);
-rPinv = pinv(rHat);             % Moore-Penrose pseudoinverse [8x3]
-w     = ones(8, 1);             % Positive null-space vector: rHat * w = 0 [8x1]
+% Unit thrust vectors (opposite to exhaust direction) [-] (3x8)
+f_hat = [ -cos(alpha),          cos(alpha),         -cos(alpha),          cos(alpha),         0,  0, 0,  0;
+    -sin(alpha)/sqrt(2), -sin(alpha)/sqrt(2),  sin(alpha)/sqrt(2),  sin(alpha)/sqrt(2), 0,  0, 0,  0;
+    -sin(alpha)/sqrt(2), -sin(alpha)/sqrt(2),  sin(alpha)/sqrt(2),  sin(alpha)/sqrt(2), 1, -1, 1, -1 ];
 
-% Detumbling derivative gain kD [3x3] tuned for shut-off threshold wOff
-wOff = deg2rad(0.5);            % Residual angular rate at thruster shut-off [rad/s]
-lEff = 2 * x0;                  % Effective torque arm per thruster pair [m] (0.09 m)
-kD   = diag(repmat((0.2 * lEff * fNom) / wOff, 1, 3));
+% Torque configuration matrix R [m] (3x8) & null-space projector
+R_thruster  = cross(r_thr, f_hat, 1);
+R_pinv      = pinv(R_thruster);
+N           = null(R_thruster);
+w_nullspace = N * (N' * ones(8, 1));      % Project [1;...;1] onto ker(R)
 
-
-
-
-
-
-
-
-
-
-
+% --- Perturbed Hardware Parameters (Monte Carlo Variables) ---
+t_delay    = 0.01;
+F_real_vec = F_nom; % + 0.002 * (2*rand(8, 1) - 1);   % Actual nozzle thrust [N] (0.008 - 0.012 N)
