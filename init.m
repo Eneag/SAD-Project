@@ -230,4 +230,4 @@ N           = null(R_thruster);
 w_nullspace = N * (N' * ones(8, 1));      % Project [1;...;1] onto ker(R)
 
 % --- Perturbed Hardware Parameters (Monte Carlo Variable) ---
-F_real_vec = F_nom + 0.002 * (2*rand(8, 1) - 1);   % Actual nozzle thrust [N] (0.008 - 0.012 N)
+F_real_vec = F_nom %+ 0.002 * (2*rand(8, 1) - 1);   % Actual nozzle thrust [N] (0.008 - 0.012 N)
