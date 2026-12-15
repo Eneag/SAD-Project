@@ -205,7 +205,7 @@ MIB     = 0.50e-3;              % Minimum Impulse Bit [N*s] (0.50 mN*s)
 t_min   = MIB / F_nom;          % Minimum valve ON time [s] (0.05 s)
 alpha   = deg2rad(15);          % Canted nozzle offset angle [rad]
 T_pwm   = 5 * t_min;            % PWM cycle period [s] (0.25 s)
-t_delay    = 0.01;
+t_delay = 0.01;
 
 % Half-distances from module center (at origin) to nozzle corners [m]
 dx = (3.995 * 0.0254) / 4;
@@ -215,8 +215,8 @@ dz = (3.720 * 0.0254) / 2;
 % Nozzle positions relative to Center of Mass r_CM [m] (3x8, r_mod = 0)
 % Cols 1-4: axial canted nozzles | Cols 5-8: lateral tangential nozzles
 r_thr = [ dx, -dx,  dx, -dx,   0,   0,   0,   0;
-    dy,  dy, -dy, -dy, -dy, -dy,  dy,  dy;
-    dz,  dz, -dz, -dz,  dz,  dz, -dz, -dz ] - r_CM;
+          dy,  dy, -dy, -dy, -dy, -dy,  dy,  dy;
+          dz,  dz, -dz, -dz,  dz,  dz, -dz, -dz ] - r_CM;
 
 % Unit thrust vectors (opposite to exhaust direction) [-] (3x8)
 f_hat = [ -cos(alpha),          cos(alpha),         -cos(alpha),          cos(alpha),         0,  0, 0,  0;
