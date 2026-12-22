@@ -199,7 +199,7 @@ biasValue = 100; % not in the datasheet of the sensor, taken as a standard value
 % lEff = 2 * x0;                  % Effective torque arm per thruster pair [m] (0.09 m)
 % kD   = diag(repmat((0.2 * lEff * fNom) / wOff, 1, 3));
 
-%% THRUSTERS
+%% THRUSTERS and PWM
 F_nom   = 0.010;                % Nominal thrust per nozzle [N] (10 mN)
 MIB     = 0.50e-3;              % Minimum Impulse Bit [N*s] (0.50 mN*s)
 t_min   = MIB / F_nom;          % Minimum valve ON time [s] (0.05 s)
@@ -230,4 +230,19 @@ N           = null(R_thruster);
 w_nullspace = N * (N' * ones(8, 1));      % Project [1;...;1] onto ker(R)
 
 % --- Perturbed Hardware Parameters (Monte Carlo Variable) ---
-F_real_vec = F_nom %+ 0.002 * (2*rand(8, 1) - 1);   % Actual nozzle thrust [N] (0.008 - 0.012 N)
+F_real_vec = F_nom; %+ 0.002 * (2*rand(8, 1) - 1);   % Actual nozzle thrust [N] (0.008 - 0.012 N)
+
+%% SUN POINTING 
+
+%linear controller
+tau_sp  = 5.0;                       % Independent slope/braking time constant [s]
+gain_sp = 0.12;                      % Normalized stiffness [1/s^2] (scales with inertia)
+Kp_sp   = diag(diag(I) * gain_sp);   % [0.00528, 0.00264, 0.00204] N*m/rad
+
+% pwpf + Schmidt
+pwpf_Km   = 4.0;         % First order filter gain [-]
+pwpf_tau  = 0.75;        % Filter time constant [s]
+pwpf_uon  = 0.40;        % On value for Schmidt trigger [-]
+pwpf_uoff = 0.10;        % Off value for Schmidt trigger [-]
+
+
