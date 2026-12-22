@@ -244,5 +244,34 @@ pwpf_Km   = 4.0;         % First order filter gain [-]
 pwpf_tau  = 0.75;        % Filter time constant [s]
 pwpf_uon  = 0.40;        % On value for Schmidt trigger [-]
 pwpf_uoff = 0.10;        % Off value for Schmidt trigger [-]
+%% 2. Detumbling controller: u = -kD*omega - k2*sgn(omega)
+% Gain from LQR with max-value weights 
+% Plant (linearised Euler eq.):  I*w_dot = u  ->  A = 0, B = I^-1
+% Cost:  J = integral( w'*Q*w + u'*R*u ) dt
+% u_max = torque of one nozzle pair on the smallest lever arm of the C-POD.
+% The C-POD has almost no torque about the diagonal through the canted-thruster
+% corners: no gain can create that torque, so R is not built from it. That
+% direction is damped through gyroscopic coupling.
+armMin = min(vecnorm(R_thruster, 2, 1));   % smallest nozzle lever arm [m]
+Tmax   = 2*F_nom*armMin;                   % max torque, one nozzle pair [N*m]
+wMax   = 0.5*pi/180;                       % detumbling threshold = max allowed rate [rad/s]
+
+Qd  = 1/wMax^2 * eye(3);                   % state weights   (1/x_max^2)
+Rd  = 1/Tmax^2 * eye(3);                   % control weights (1/u_max^2)
+Iax = [Ix Iy Iz];
+P   = diag(Iax .* sqrt(diag(Qd)'.*diag(Rd)'));   % Riccati solution, A = 0
+kD  = Rd \ (I_inv' * P);                   % K = R^-1 * B' * P  = (Tmax/wMax)*eye(3)
+
+% Robust term (Notes p.60; Lecture 19 slide 9: |d|max = Ds*Bmax)
+dMax = Ds*B_max;                           % magnetic disturbance bound ~4e-7 [N*m]
+k2   = 1e-4;                               % dMax < k2 < nozzle switch-on torque [N*m]
+tsRcs    = t_min;                     % controller sample time = minimum valve ON time [s]
+FReal    = diag(F_real_vec / F_nom);  % real/nominal thrust of each nozzle (datasheet: 10 +/- 2 mN)
+
+iSp      = 40;                        % [s]  datasheet, only if no longer defined in init.m
+g0       = 9.80665;                   % [m/s^2]
+% bang-bang comparison branch (only if still in the model)
+uMaxBB = Tmax;  wOnBB = 0.15*pi/180;  useBB = 0;
+tHold = 2;   % [s] |omega| must stay below wMax this long before detumbling is declared complete
 
 
