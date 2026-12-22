@@ -76,7 +76,7 @@ J = [0.015 0.008 0.010]; % Am^2
 
 %% Simulation parameters
 T_orb  = 2 * pi * sqrt(a^3 / mu_earth);     % Orbital period [s]
-t_stop = 1.05 * T_orb;  % 560;               % Simulation time: just above 1 full orbit
+t_stop = 560%1.05 * T_orb;                 % Simulation time: just above 1 full orbit
 dt_step = 0.01;                              % Simulation step size (small to resolve thruster's PWM
 
 
@@ -93,7 +93,6 @@ I_inv = inv(I);
 % wx0 = 0.1;                   % rad/s   
 % wy0 = 0.01;
 % wz0 = 0.01;
-%????  SUNPOINTING???
 wx0 = 2;
 wy0 = -3;
 wz0 = 1;
@@ -225,7 +224,11 @@ f_hat = [ -cos(alpha),          cos(alpha),         -cos(alpha),          cos(al
 
 % Torque configuration matrix R [m] (3x8) & null-space projector
 R_thruster  = cross(r_thr, f_hat, 1);
-R_pinv      = pinv(R_thruster);
+%R_pinv      = pinv(R_thruster);
+
+lambda_alloc = 0.015;   % [m] prevents weak [0, 1, 1] axis from saturating all nozzles
+R_pinv = R_thruster' / (R_thruster * R_thruster' + lambda_alloc^2 * eye(3));
+
 N           = null(R_thruster);
 w_nullspace = N * (N' * ones(8, 1));      % Project [1;...;1] onto ker(R)
 
@@ -244,6 +247,7 @@ pwpf_Km   = 4.0;         % First order filter gain [-]
 pwpf_tau  = 0.75;        % Filter time constant [s]
 pwpf_uon  = 0.40;        % On value for Schmidt trigger [-]
 pwpf_uoff = 0.10;        % Off value for Schmidt trigger [-]
+
 %% 2. Detumbling controller: u = -kD*omega - k2*sgn(omega)
 % Gain from LQR with max-value weights 
 % Plant (linearised Euler eq.):  I*w_dot = u  ->  A = 0, B = I^-1
