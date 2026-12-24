@@ -76,7 +76,7 @@ J = [0.015 0.008 0.010]; % Am^2
 
 %% Simulation parameters
 T_orb  = 2 * pi * sqrt(a^3 / mu_earth);     % Orbital period [s]
-t_stop = 560%1.05 * T_orb;                 % Simulation time: just above 1 full orbit
+t_stop = 1.05 * T_orb;                 % Simulation time: just above 1 full orbit
 dt_step = 0.01;                              % Simulation step size (small to resolve thruster's PWM
 
 
@@ -164,9 +164,15 @@ sf_err    = [0.003; -0.002; 0.003];      % Residual scale error (±0.2% / ±0.3%
 magS_mat = diag(1 + sf_err);            % 3x3 Diagonal Matrix
 magS_vec = 1 + sf_err;                  % 3x1 Vector
 
-% Bias
 
+% Bias
 biasValue = 100; % not in the datasheet of the sensor, taken as a standard value from other datasheets
+
+% Bias instability (pink noise) -> first-order Gauss-Markov approximation
+B_flick = sqrt(2*log(2))*D_b;   % Allan flicker floor [nT] (~1.8 nT)
+sig_bi  = B_flick/0.61;         % Gauss-Markov std [nT]
+P_bi    = 2*sig_bi^2/ctime;     % noise power driving the GM process (~0.28)
+
 
 % %% VACCO NASA C-POD Reaction Control Module & Detumbling Parameters
 % fNom    = 0.010;                % Nominal continuous thrust per nozzle [N] (10 mN)
