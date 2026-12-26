@@ -174,35 +174,6 @@ sig_bi  = B_flick/0.61;         % Gauss-Markov std [nT]
 P_bi    = 2*sig_bi^2/ctime;     % noise power driving the GM process (~0.28)
 
 
-% %% VACCO NASA C-POD Reaction Control Module & Detumbling Parameters
-% fNom    = 0.010;                % Nominal continuous thrust per nozzle [N] (10 mN)
-% iSp     = 40;                   % Specific impulse [s] (R236fa cold gas)
-% mIb     = 0.50e-3;              % Minimum Impulse Bit [N*s] (0.50 mN-s)
-% tsRcs   = mIb / fNom;           % Controller sample time >= MIB/F_nom = 0.05 s (20 Hz)
-% g0      = 9.80665;              % Standard gravity [m/s^2]
-% 
-% % Nozzle positions rNozzle [3x8] and thrust unit vectors dHat [3x8] in Body Frame
-% % Module mounted at center of 3U CubeSat (10x10x30 cm, Z = longitudinal axis)
-% x0 = 0.045;                     % Corner moment arm along X [m]
-% y0 = 0.045;                     % Corner moment arm along Y [m]
-% 
-% rNozzle = [ x0, -x0, -x0,  x0,   x0, -x0, -x0,  x0;
-%     y0,  y0, -y0, -y0,   y0,  y0, -y0, -y0;
-%     0,   0,   0,   0,    0,   0,   0,   0 ];
-% 
-% dHat    = [  0,   0,   0,   0,   -1,   1,   1,  -1;
-%     0,   0,   0,   0,    0,   0,   0,   0;
-%     1,   1,   1,   1,    0,   0,   0,   0 ];
-% 
-% % Thruster configuration matrix rHat [3x8] (T_tot = rHat * F_vec)
-% rHat  = cross(rNozzle, dHat, 1);
-% rPinv = pinv(rHat);             % Moore-Penrose pseudoinverse [8x3]
-% w     = ones(8, 1);             % Positive null-space vector: rHat * w = 0 [8x1]
-% 
-% % Detumbling derivative gain kD [3x3] tuned for shut-off threshold wOff
-% wOff = deg2rad(0.5);            % Residual angular rate at thruster shut-off [rad/s]
-% lEff = 2 * x0;                  % Effective torque arm per thruster pair [m] (0.09 m)
-% kD   = diag(repmat((0.2 * lEff * fNom) / wOff, 1, 3));
 
 %% THRUSTERS and PWM
 F_nom   = 0.010;                % Nominal thrust per nozzle [N] (10 mN)
@@ -240,6 +211,44 @@ w_nullspace = N * (N' * ones(8, 1));      % Project [1;...;1] onto ker(R)
 
 % --- Perturbed Hardware Parameters (Monte Carlo Variable) ---
 F_real_vec = F_nom; %+ 0.002 * (2*rand(8, 1) - 1);   % Actual nozzle thrust [N] (0.008 - 0.012 N)
+
+%% OBSERVER
+
+K_g   = zeros(3);
+
+A = [zeros(3), eye(3);
+    K_g,      zeros(3)];
+B = [zeros(3);
+    I_inv];
+C_d = [eye(3), zeros(3)];
+
+n = size(A, 1);
+m = size(B, 2);
+
+M   = expm([A, B; zeros(m, n + m)] * Ts_sun);
+A_d = M(1:n, 1:n);
+B_d = M(1:n, n+1:n+m);
+
+% Observer gain L_d
+W_obs = diag([1e-6, 1e-6, 1e-6, 1e-8, 1e-8, 1e-8]); % state/disturbance noise (F*W*F')
+V_obs = diag([1e-4, 1e-4, 1e-4]);                 % TRIAD measurement noise covariance
+
+P_obs = W_obs;
+max_iter = 1000;
+tol = 1e-12;
+for k = 1:max_iter
+    S_obs  = C_d * P_obs * C_d.' + V_obs;
+    K_kal  = (P_obs * C_d.') / S_obs;
+    P_next = A_d * (P_obs - K_kal * C_d * P_obs) * A_d.' + W_obs;
+    if max(abs(P_next - P_obs), [], 'all') < tol
+        P_obs = P_next;
+        break;
+    end
+    P_obs = P_next;
+end
+
+% Prediction-observer gain L_d (matches x_hat[k+1] = A_d*x_hat[k] + B_d*u[k] + L_d*(y[k] - C_d*x_hat[k]))
+L_d = A_d * ((P_obs * C_d.') / (C_d * P_obs * C_d.' + V_obs));
 
 %% SUN POINTING 
 
