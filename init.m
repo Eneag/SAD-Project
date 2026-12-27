@@ -284,4 +284,16 @@ g0       = 9.80665;                   % [m/s^2]
 uMaxBB = Tmax;  wOnBB = 0.15*pi/180;  useBB = 0;
 tHold = 2;   % [s] |omega| must stay below wMax this long before detumbling is declared complete
 
+%% Slew maneuver controller 
+wn_slew   = 0.5;   %  [rad/s]
+zeta_slew = 1.0;  %  [-] 
+
+Kp     = (wn_slew^2) * I;   %  [N*m/rad] 
+Kd     = (2*zeta_slew*wn_slew) * I;  % [N*m*s/rad] 
+ang_sw = deg2rad(5);  % Sequential switching angle [rad]
+
+u_th   = 0.5 * Tmax;  % [N*m] 
+u_on   = 2e-5; % [N*m]
+u_off  = 0.25 * u_on;  % [N*m] 
+
 
