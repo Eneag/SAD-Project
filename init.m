@@ -97,7 +97,8 @@ wx0 = 2;
 wy0 = -3;
 wz0 = 1;
 
-wB0 =[wx0; wy0; wz0];
+wB0deg =[wx0; wy0; wz0];
+wB0 =deg2rad(wB0deg);
 
 
 Ir = 0; %internal spin = 0
@@ -110,6 +111,8 @@ phi0 = deg2rad(10);
 theta0 = deg2rad(0);
 xi0 = deg2rad(0);
 angles0 = [phi0, theta0, xi0];
+
+
 
 %% Fine Sun Sensor (FSS) - Solar MEMS nanoSSOC-D60 (6-faces 4*pi coverage)
 Ts_sun    = 0.1;
@@ -222,12 +225,12 @@ B = [zeros(3);
     I_inv];
 C_d = [eye(3), zeros(3)];
 
-n = size(A, 1);
+n_obs = size(A, 1);
 m = size(B, 2);
 
-M   = expm([A, B; zeros(m, n + m)] * Ts_sun);
-A_d = M(1:n, 1:n);
-B_d = M(1:n, n+1:n+m);
+M   = expm([A, B; zeros(m, n_obs + m)] * Ts_sun);
+A_d = M(1:n_obs, 1:n_obs);
+B_d = M(1:n_obs, n_obs+1:n_obs+m);
 
 % Observer gain L_d
 W_obs = diag([1e-6, 1e-6, 1e-6, 1e-8, 1e-8, 1e-8]); % state/disturbance noise (F*W*F')
@@ -273,7 +276,7 @@ pwpf_uoff = 0.10;        % Off value for Schmidt trigger [-]
 % direction is damped through gyroscopic coupling.
 armMin = min(vecnorm(R_thruster, 2, 1));   % smallest nozzle lever arm [m]
 Tmax   = 2*F_nom*armMin;                   % max torque, one nozzle pair [N*m]
-wMax   = 0.5*pi/180;                       % detumbling threshold = max allowed rate [rad/s]
+wMax   = deg2rad(0.5);                       % detumbling threshold = max allowed rate [rad/s]
 
 Qd  = 1/wMax^2 * eye(3);                   % state weights   (1/x_max^2)
 Rd  = 1/Tmax^2 * eye(3);                   % control weights (1/u_max^2)
@@ -281,9 +284,9 @@ Iax = [Ix Iy Iz];
 P   = diag(Iax .* sqrt(diag(Qd)'.*diag(Rd)'));   % Riccati solution, A = 0
 kD  = Rd \ (I_inv' * P);                   % K = R^-1 * B' * P  = (Tmax/wMax)*eye(3)
 
-% Robust term (Notes p.60; Lecture 19 slide 9: |d|max = Ds*Bmax)
+% Robust term (|d|max = Ds*Bmax)
 dMax = Ds*B_max;                           % magnetic disturbance bound ~4e-7 [N*m]
-k2   = 1e-4;                               % dMax < k2 < nozzle switch-on torque [N*m]
+k2   = 1e-4;                               % robust term [N*m]
 tsRcs    = t_min;                     % controller sample time = minimum valve ON time [s]
 FReal    = diag(F_real_vec / F_nom);  % real/nominal thrust of each nozzle (datasheet: 10 +/- 2 mN)
 
