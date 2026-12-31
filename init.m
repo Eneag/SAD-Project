@@ -232,8 +232,8 @@ M   = expm([A, B; zeros(m, n_obs + m)] * Ts_sun);
 A_d = M(1:n_obs, 1:n_obs);
 B_d = M(1:n_obs, n_obs+1:n_obs+m);
 
-% Observer gain L_d
-W_obs = diag([1e-6, 1e-6, 1e-6, 1e-8, 1e-8, 1e-8]); % state/disturbance noise (F*W*F')
+% Observer gain L_d (tuned for dominant time constant tau ~ 0.85 s, |z| ~ 0.89 at Ts_sun = 0.1 s)
+W_obs = diag([1e-6, 1e-6, 1e-6, 5e-6, 5e-6, 5e-6]); % state/disturbance noise (F*W*F')
 V_obs = diag([1e-4, 1e-4, 1e-4]);                 % TRIAD measurement noise covariance
 
 P_obs = W_obs;
