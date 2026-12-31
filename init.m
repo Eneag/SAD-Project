@@ -187,29 +187,29 @@ T_pwm   = 5 * t_min;            % PWM cycle period [s] (0.25 s)
 t_delay = 0.01;
 
 % Half-distances from module center (at origin) to nozzle corners [m]
-dx = (3.995 * 0.0254) / 4;
+dx = (3.720 * 0.0254) / 2;
 dy = (3.878 * 0.0254) / 2;
-dz = (3.720 * 0.0254) / 2;
+dz = (3.995 * 0.0254) / 4;
 
 % Nozzle positions relative to Center of Mass r_CM [m] (3x8, r_mod = 0)
 % Cols 1-4: axial canted nozzles | Cols 5-8: lateral tangential nozzles
-r_thr = [ dx, -dx,  dx, -dx,   0,   0,   0,   0;
-          dy,  dy, -dy, -dy, -dy, -dy,  dy,  dy;
-          dz,  dz, -dz, -dz,  dz,  dz, -dz, -dz ] - r_CM;
+r_thr = [ dx,  dx, -dx, -dx,  dx,  dx, -dx, -dx;
+    dy,  dy, -dy, -dy, -dy, -dy,  dy,  dy;
+    dz, -dz,  dz, -dz,   0,   0,   0,   0 ] - r_CM;
 
 % Unit thrust vectors (opposite to exhaust direction) [-] (3x8)
-f_hat = [ -cos(alpha),          cos(alpha),         -cos(alpha),          cos(alpha),         0,  0, 0,  0;
-    -sin(alpha)/sqrt(2), -sin(alpha)/sqrt(2),  sin(alpha)/sqrt(2),  sin(alpha)/sqrt(2), 0,  0, 0,  0;
-    -sin(alpha)/sqrt(2), -sin(alpha)/sqrt(2),  sin(alpha)/sqrt(2),  sin(alpha)/sqrt(2), 1, -1, 1, -1 ];
+f_hat = [ -sin(alpha)/sqrt(2), -sin(alpha)/sqrt(2),  sin(alpha)/sqrt(2),  sin(alpha)/sqrt(2),  1/sqrt(2), -1/sqrt(2),  1/sqrt(2), -1/sqrt(2);
+          -sin(alpha)/sqrt(2), -sin(alpha)/sqrt(2),  sin(alpha)/sqrt(2),  sin(alpha)/sqrt(2),  1/sqrt(2), -1/sqrt(2),  1/sqrt(2), -1/sqrt(2);
+          -cos(alpha),          cos(alpha),         -cos(alpha),          cos(alpha),          0,          0,          0,          0 ];
 
 % Torque configuration matrix R [m] (3x8) & null-space projector
 R_thruster  = cross(r_thr, f_hat, 1);
-%R_pinv      = pinv(R_thruster);
 
-lambda_alloc = 0.015;   % [m] prevents weak [0, 1, 1] axis from saturating all nozzles
+%R_pinv      = pinv(R_thruster);
+lambda_alloc = 0.015;   % [m] prevents weak axis from saturating all nozzles
 R_pinv = R_thruster' / (R_thruster * R_thruster' + lambda_alloc^2 * eye(3));
 
-N           = null(R_thruster);
+N = null(R_thruster);
 w_nullspace = N * (N' * ones(8, 1));      % Project [1;...;1] onto ker(R)
 
 % --- Perturbed Hardware Parameters (Monte Carlo Variable) ---
