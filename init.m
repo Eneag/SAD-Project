@@ -295,6 +295,7 @@ g0       = 9.80665;                   % [m/s^2]
 % bang-bang comparison branch (only if still in the model)
 uMaxBB = Tmax;  wOnBB = 0.15*pi/180;  useBB = 0;
 tHold = 2;   % [s] |omega| must stay below wMax this long before detumbling is declared complete
+tObs = 5;   % [s] ~6 observer time constants (0.85 s): omega_hat is not trusted before this
 
 %% Slew maneuver controller 
 wn_slew   = 0.5;   %  [rad/s]
