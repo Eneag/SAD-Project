@@ -219,7 +219,11 @@ F_real_vec = F_nom; %+ 0.002 * (2*rand(8, 1) - 1);   % Actual nozzle thrust [N] 
 
 K_g   = zeros(3);
 
-A = [zeros(3), eye(3);
+P = [0 0 1;
+    1 0 0;
+    0 1 0];
+
+A = [zeros(3), P;
     K_g,      zeros(3)];
 B = [zeros(3);
     I_inv];
